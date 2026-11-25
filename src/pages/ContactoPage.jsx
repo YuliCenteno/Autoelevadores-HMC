@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
 import { Phone, Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
@@ -6,27 +6,223 @@ import { Button } from '@/components/ui/button';
 import { trackContactClick } from '@/lib/analytics';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
-import ContactForm from '@/components/ContactForm.jsx';
+
+const WHATSAPP_NUMBER = '5493513488829';
+const DEFAULT_WHATSAPP_MESSAGE =
+  'Hola, vi la página web y necesito información sobre la reparación de un autoelevador.';
+
+function openWhatsAppWithText(message) {
+  trackContactClick('whatsapp');
+  const encoded = encodeURIComponent(message.trim() || DEFAULT_WHATSAPP_MESSAGE);
+  window.open(
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
+}
 
 // Icono de WhatsApp reutilizable
-const WhatsAppIcon = ({ className = "w-5 h-5 mr-2" }) => (
+const WhatsAppIcon = ({ className = 'w-5 h-5 mr-2' }) => (
   <svg
     className={`${className} fill-current`}
     viewBox="0 0 24 24"
     xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
   >
     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.99c-.002 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c-.001 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662a11.87 11.87 0 005.71 1.455h.005c6.554 0 11.89-5.335 11.893-11.893 0-3.177-1.238-6.163-3.486-8.411" />
   </svg>
 );
 
+function WhatsAppQuoteForm() {
+  const [formData, setFormData] = useState({
+    name: '',
+    company: '',
+    service: 'Reparación de autoelevadores',
+    locationType: 'En las instalaciones del cliente',
+    equipment: '',
+    details: ''
+  });
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const lines = [
+      'Hola Autoelevadores HMC, quiero consultar desde la web:',
+      `• Servicio: ${formData.service}`,
+      `• Modalidad: ${formData.locationType}`
+    ];
+
+    if (formData.name.trim()) {
+      lines.push(`• Nombre: ${formData.name.trim()}`);
+    }
+    if (formData.company.trim()) {
+      lines.push(`• Empresa: ${formData.company.trim()}`);
+    }
+    if (formData.equipment.trim()) {
+      lines.push(`• Equipo / Marca: ${formData.equipment.trim()}`);
+    }
+    if (formData.details.trim()) {
+      lines.push(`• Detalle o falla: ${formData.details.trim()}`);
+    }
+
+    openWhatsAppWithText(lines.join('\n'));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div>
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+          Respuesta directa
+        </span>
+        <h2 className="text-2xl font-bold text-foreground mt-1">
+          Armá tu consulta para WhatsApp
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Completá los datos del equipo y se abrirá WhatsApp con el mensaje listo para enviar.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label
+            htmlFor="contacto-wa-name"
+            className="block text-sm font-medium text-foreground mb-1.5"
+          >
+            Nombre
+          </label>
+          <input
+            id="contacto-wa-name"
+            name="name"
+            type="text"
+            value={formData.name}
+            onChange={handleChange}
+            placeholder="Ej. Martín Gómez"
+            className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="contacto-wa-company"
+            className="block text-sm font-medium text-foreground mb-1.5"
+          >
+            Empresa / Depósito
+          </label>
+          <input
+            id="contacto-wa-company"
+            name="company"
+            type="text"
+            value={formData.company}
+            onChange={handleChange}
+            placeholder="Ej. Logística Córdoba"
+            className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label
+            htmlFor="contacto-wa-service"
+            className="block text-sm font-medium text-foreground mb-1.5"
+          >
+            Tipo de servicio
+          </label>
+          <select
+            id="contacto-wa-service"
+            name="service"
+            value={formData.service}
+            onChange={handleChange}
+            className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="Reparación de autoelevadores">Reparación de autoelevadores</option>
+            <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
+            <option value="Service técnico especializado">Service técnico especializado</option>
+            <option value="Diagnóstico de fallas">Diagnóstico de fallas</option>
+            <option value="Reparaciones hidráulicas y mecánicas">
+              Reparaciones hidráulicas y mecánicas
+            </option>
+            <option value="Alquiler de autoelevadores">Alquiler de autoelevadores</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="contacto-wa-location"
+            className="block text-sm font-medium text-foreground mb-1.5"
+          >
+            Dónde necesita la atención
+          </label>
+          <select
+            id="contacto-wa-location"
+            name="locationType"
+            value={formData.locationType}
+            onChange={handleChange}
+            className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="En las instalaciones del cliente">En las instalaciones del cliente</option>
+            <option value="En el taller de HMC">En el taller de HMC</option>
+            <option value="A definir según diagnóstico">A definir según diagnóstico</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor="contacto-wa-equipment"
+          className="block text-sm font-medium text-foreground mb-1.5"
+        >
+          Marca, modelo o tipo de equipo
+        </label>
+        <input
+          id="contacto-wa-equipment"
+          name="equipment"
+          type="text"
+          value={formData.equipment}
+          onChange={handleChange}
+          placeholder="Ej. Toyota 2.5 tn a gas / hidráulico"
+          className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="contacto-wa-details"
+          className="block text-sm font-medium text-foreground mb-1.5"
+        >
+          Falla o consulta
+        </label>
+        <textarea
+          id="contacto-wa-details"
+          name="details"
+          rows={3}
+          value={formData.details}
+          onChange={handleChange}
+          placeholder="Contanos brevemente qué falla presenta el equipo o qué necesitás cotizar..."
+          className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+        />
+      </div>
+
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full bg-[#25D366] text-white hover:bg-[#20BA5A] transition-all duration-200 active:scale-[0.98]"
+      >
+        <WhatsAppIcon />
+        Enviar consulta por WhatsApp
+      </Button>
+    </form>
+  );
+}
+
 function ContactoPage() {
   const handleWhatsApp = () => {
-    trackContactClick('whatsapp');
-    window.open(
-      'https://wa.me/5493513488829?text=Hola,%20vi%20la%20p%C3%A1gina%20web%20y%20necesito%20informaci%C3%B3n%20sobre%20la%20reparaci%C3%B3n%20de%20un%20autoelevador.',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    openWhatsAppWithText(DEFAULT_WHATSAPP_MESSAGE);
   };
 
   return (
@@ -113,18 +309,14 @@ function ContactoPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
 
-              {/* FORMULARIO DE CONTACTO */}
+              {/* FORMULARIO DE CONSULTA WHATSAPP */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
               >
                 <div className="bg-card border border-border rounded-2xl p-8 shadow-sm">
-                  <h2 className="text-2xl font-bold text-foreground mb-6">
-                    Envíenos un mensaje
-                  </h2>
-
-                  <ContactForm />
+                  <WhatsAppQuoteForm />
                 </div>
               </motion.div>
 

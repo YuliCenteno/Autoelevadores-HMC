@@ -2,6 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'node:url';
 
 const CLEAN_CONTENT_REGEX = {
 	comments: /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
@@ -131,10 +132,35 @@ function generateFallbackUrl(fileName) {
 function generateLlmsTxt(pages) {
 	const sortedPages = pages.sort((a, b) => a.title.localeCompare(b.title));
 	const pageEntries = sortedPages.map(page =>
-		`- [${page.title}](${page.url}): ${page.description}`
+		`- [${page.title}](${new URL(page.url, 'https://autoelevadoreshmc.com.ar').href}): ${page.description}`
 	).join('\n');
 
-	return `## Pages\n${pageEntries}`;
+	return `# Autoelevadores HMC
+
+> Servicio técnico, reparación, mantenimiento y alquiler de autoelevadores en Córdoba, Argentina.
+
+## Información del negocio
+
+- Nombre: Autoelevadores HMC
+- Ubicación publicada: C. del Riego & Av. Rancagua, Córdoba, Argentina.
+- Teléfono y WhatsApp: +54 9 3513 48-8829 (https://wa.me/5493513488829)
+- Correo electrónico: hmcserviciosg2014@gmail.com
+- Horario: lunes a viernes, de 8:30 a 17:00 hs.
+- Atención: en el taller o en las instalaciones del cliente en Córdoba.
+- Sitio oficial: https://autoelevadoreshmc.com.ar/
+
+## Servicios
+
+- Reparación integral de autoelevadores.
+- Mantenimiento preventivo y correctivo.
+- Service técnico y diagnóstico de fallas.
+- Reparaciones hidráulicas y mecánicas.
+- Alquiler de autoelevadores; consultar disponibilidad y condiciones.
+
+## Páginas principales
+
+${pageEntries}
+`;
 }
 
 function ensureDirectoryExists(dirPath) {
@@ -184,7 +210,9 @@ function main() {
 	fs.writeFileSync(outputPath, llmsTxtContent, 'utf8');
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = process.argv[1]
+	? import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+	: false;
 
 if (isMainModule) {
 	main();
